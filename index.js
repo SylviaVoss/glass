@@ -8945,13 +8945,24 @@ html.tsm-on #chat :is(.mes:has(.welcomePanel),.welcomePanel){display:none!import
     $('[data-hr]', home).innerHTML = rec.map(r => `<div class="rc" data-k="${esc(r.key)}" title="${esc(r.name)}">
         ${r.big ? `<img alt="" loading="lazy" src="${esc(bust(r.big))}" data-fb="${esc(r.av)}">` : icon(r)}<span class="rn">${esc(r.name)}</span></div>`).join('')
       || '<div class="empty">还没有聊天</div>'
-    $('[data-hl]', home).innerHTML = his.map(r => `<div class="hr" data-k="${esc(r.key)}">
+    const grpOpen = window.__glassGrpOpen || (window.__glassGrpOpen = {})
+    const byWho = new Map()
+    for (const r of his) { const k = r.who || r.name; if (!byWho.has(k)) byWho.set(k, []); byWho.get(k).push(r) }
+    const rowHtml = r => `<div class="hr" data-k="${esc(r.key)}">
         <span class="hav">${r.av ? `<img alt="" loading="lazy" src="${esc(r.av)}">` : icon(r)}</span>
         <div class="htx"><span class="hn" title="${esc(r.name)}">${esc(r.name)}</span><span class="l2" title="${esc(r.mes)}">${esc(r.mes || '没有消息')}</span></div>
         <div class="hs"><span class="tm">${esc(fmtT(r.t))}</span><span class="hbs">
           <span class="hb${pin[r.key] ? ' on' : ''}" data-ha="pin" title="${pin[r.key] ? '取消置顶' : '置顶'}"><i class="fa-solid fa-thumbtack"></i></span>
-          <span class="hb" data-ha="del" title="从列表中删除（聊天记录不删）"><i class="fa-solid fa-trash-can"></i></span></span></div></div>`).join('')
-      || `<div class="empty">${q ? '没有符合的聊天' : '还没有聊天'}</div>`
+          <span class="hb" data-ha="del" title="从列表中删除（聊天记录不删）"><i class="fa-solid fa-trash-can"></i></span></span></div></div>`
+    $('[data-hl]', home).innerHTML = [...byWho.entries()].map(([k, list]) => {
+      if (list.length < 2 || q) return list.map(rowHtml).join('')
+      const r0 = list[0], open = !!grpOpen[k]
+      const head = `<div class="hr grp" data-grp="${esc(k)}">
+        <span class="hav">${r0.av ? `<img alt="" loading="lazy" src="${esc(r0.av)}">` : icon(r0)}</span>
+        <div class="htx"><span class="hn">${esc(r0.name)}</span><span class="l2">${list.length} 条聊天 · 最近 ${esc(fmtT(r0.t))}</span></div>
+        <div class="hs"><span class="tm">${open ? '收起' : '展开'}</span></div></div>`
+      return head + (open ? `<div class="grp-body">${list.map(rowHtml).join('')}</div>` : '')
+    }).join('') || `<div class="empty">${q ? '没有符合的聊天' : '还没有聊天'}</div>`
   }
 
   // ---------- 31.3 打开、置顶、从列表中删除；什么时候显示首页 ----------
@@ -8967,6 +8978,8 @@ html.tsm-on #chat :is(.mes:has(.welcomePanel),.welcomePanel){display:none!import
     hmPaint()
   }
   function hmClick(e) {
+    const grp = e.target.closest && e.target.closest('[data-grp]')
+    if (grp) { const o = window.__glassGrpOpen || (window.__glassGrpOpen = {}); o[grp.dataset.grp] = !o[grp.dataset.grp]; return hmPaint() }
     const row = e.target.closest && e.target.closest('[data-k]'); if (!row) return
     const r = (hmRows || []).find(x => x.key === row.dataset.k); if (!r) return
     const a = e.target.closest('[data-ha]')

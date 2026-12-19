@@ -13,3 +13,6 @@ html.ts-on #tsm-home .hr{padding:13px 2px !important;border-radius:0 !important;
 html.ts-on #tsm-home .rc .rn{top:auto !important;bottom:0 !important;padding:22px 8px 10px !important;background:linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,0)) !important;}
 html.ts-on #tsm-home :is(.hft,.hfb){display:none !important;}
 html.ts-on body #tsm-home .hp{background:transparent !important;--hp-c:transparent !important;}
+/* 聊天按角色分组 */
+html.ts-on body #tsm-home .grp-body{margin-left:26px;border-left:1px solid rgba(255,255,255,.09);padding-left:10px;}
+html.ts-on body #tsm-home .hr.grp .l2{color:#9a9aa2 !important;}
