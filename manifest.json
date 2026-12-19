@@ -8,5 +8,6 @@
   "version": "1.1.0-mod1",
   "homePage": "https://github.com/119806/SillyTavern-Moli-Glass",
   "auto_update": false,
-  "minimum_client_version": "1.19.0"
+  "minimum_client_version": "1.19.0",
+  "css": "style.css"
 }

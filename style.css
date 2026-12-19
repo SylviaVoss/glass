@@ -1,0 +1,5 @@
+/* 加载期遮罩：扩展就绪前先藏起酒馆原布局，避免闪出原版界面和未渲染的代码 */
+body{background:#101012 !important;}
+#sheld,#top-settings-holder{opacity:0 !important;animation:glass-failsafe .01s linear 4s forwards;}
+html.ts-on #sheld,html.ts-on #top-settings-holder{opacity:1 !important;animation:none;transition:opacity .25s ease;}
+@keyframes glass-failsafe{to{opacity:1 !important;}}
