@@ -3,3 +3,6 @@ body{background:#101012 !important;}
 #sheld,#top-settings-holder{opacity:0 !important;animation:glass-failsafe .01s linear 4s forwards;}
 html.ts-on #sheld,html.ts-on #top-settings-holder{opacity:1 !important;animation:none;transition:opacity .25s ease;}
 @keyframes glass-failsafe{to{opacity:1 !important;}}
+/* 角色列表选中边框不被容器裁掉 */
+html.ts-cgrid body #rm_print_characters_block{padding:6px !important;box-sizing:border-box !important;overflow:visible !important;}
+html.ts-cgrid body #rm_print_characters_block :is(.character_select,.group_select){box-sizing:border-box !important;overflow:visible !important;}
