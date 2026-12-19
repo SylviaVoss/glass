@@ -23,3 +23,4 @@ html.ts-on body #tsm-home .grp-body{border-left-color:rgba(128,128,128,.3);}
 html.ts-on body #chat .mes:has(iframe){background:transparent !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border:none !important;box-shadow:none !important;}
 /* 顶部毛玻璃渐隐条拉长，避免在顶栏下断开留边 */
 html.ts-on body #ts-edge-t{height:calc(env(safe-area-inset-top,0px) + 150px) !important;}
+html.ts-on body #ts-edge-t{display:none !important;}
