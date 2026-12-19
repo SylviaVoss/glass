@@ -1757,16 +1757,32 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     if (!ch) return null
     return { name: ch.name, key: ch.avatar, av: '/thumbnail?type=avatar&file=' + encodeURIComponent(ch.avatar) }
   }
+  // 当前用户人设按头像文件名认，不按名字认：同名的人设可以有好几个，按名字找只会找到第一个
+  // psCurAv 是本扩展刚切换到的人设，psModAv 是酒馆 personas 模块里当前生效的人设
+  let psCurAv = '', psModAv = ''
+  async function psModSync() {
+    try {
+      const m = await stMod('personas.js')
+      if (m && typeof m.user_avatar === 'string' && m.user_avatar) {
+        if (psCurAv && m.user_avatar !== psCurAv) psCurAv = ''
+        psModAv = m.user_avatar
+      }
+    } catch (e) {}
+    return psModAv
+  }
   // 用户头像：读当前生效的用户人设，读不到再看用户设定页里选中的那个
   function userAvFile() {
     const c = ctx(); if (!c) return ''
     const pu = c.powerUserSettings || {}, ps = pu.personas || {}
-    const pick = [c.user_avatar, W.user_avatar]
+    const valid = f => typeof f === 'string' && f.trim() && (!Object.keys(ps).length || f in ps)
+    const pick = [psCurAv, psModAv, c.user_avatar, c.userAvatar, W.user_avatar]
     const sel = $('#user_avatar_block .avatar-container.selected'); if (sel) pick.push(sel.getAttribute('imgfile'))
     try { if (c.chatMetadata && c.chatMetadata.persona) pick.push(c.chatMetadata.persona) } catch (e) {}
     if (pu.default_persona) pick.push(pu.default_persona)
-    const byName = Object.keys(ps).find(k => ps[k] === c.name1); if (byName) pick.push(byName)
-    return pick.find(f => typeof f === 'string' && f.trim()) || ''
+    const found = pick.find(valid); if (found) return found
+    // 按名字兜底只在同名只有一个时才成立；同名多个时宁可不知道，也不能认错成第一个
+    const byName = Object.keys(ps).filter(k => ps[k] === c.name1)
+    return byName.length === 1 ? byName[0] : ''
   }
   function userVal() {
     const c = ctx(), f = userAvFile()
@@ -5794,9 +5810,18 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   async function psRefresh() { try { const m = await stMod('personas.js'); if (typeof m.getUserAvatars === 'function') await m.getUserAvatars(true) } catch (e) {} }
   // 切换用户：先用酒馆自己的函数，不行再点酒馆用户列表里的头像
   async function psUse(av) {
-    try { const m = await stMod('personas.js'); if (typeof m.setUserAvatar === 'function') { await m.setUserAvatar(av); return true } } catch (e) {}
+    try {
+      const m = await stMod('personas.js')
+      if (typeof m.setUserAvatar === 'function') {
+        await m.setUserAvatar(av)
+        // 切换完核对模块里生效的是不是选中的那个头像文件；同名时只看名字看不出换没换
+        if (typeof m.user_avatar === 'string' && m.user_avatar && m.user_avatar !== av) throw new Error('persona switch not applied')
+        psCurAv = av; psModAv = av
+        return true
+      }
+    } catch (e) {}
     const el = $(`#user_avatar_block .avatar-container[imgfile="${W.CSS.escape(av)}"]`)
-    if (el) { el.click(); return true }
+    if (el) { el.click(); psCurAv = av; psModAv = av; return true }
     toast('没能切换用户，请在酒馆的用户设定里切换', 'warning')
     return false
   }
@@ -5822,6 +5847,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   }
   async function psDel(avs) {
     const p = pu()
+    await psModSync()
     if (avs.includes(userAvFile())) { toast('正在用的用户不能删除，请先切换到别的用户', 'warning'); return false }
     const r = await ask({ title: avs.length > 1 ? `删除 ${avs.length} 个用户` : '删除用户', info: `要删除${avs.map(av => `「${(p.personas || {})[av] || av}」`).join('、')}的用户设定和头像。删除后无法恢复。`, no: '保留' })
     if (!r) return false
@@ -9149,7 +9175,7 @@ html.tsm-on #chat :is(.mes:has(.welcomePanel),.welcomePanel){display:none!import
   function mount() {
     const c = ctx()
     if (!c || !D.body || !$('#top-settings-holder') || !$('#chat') || !$('#send_form')) return false
-    setup(); addMenuItem()
+    setup(); addMenuItem(); psModSync().then(later)
     on(D, 'change', e => {
       const t = e.target; if (!live || !t || !t.closest) return
       // 换美化会替换自定义 CSS，之后重新写入加载页
@@ -9161,7 +9187,7 @@ html.tsm-on #chat :is(.mes:has(.welcomePanel),.welcomePanel){display:none!import
     on(D, 'click', e => {
       const t = e.target; if (!live || !t.closest) return
       if (t.closest('#options_button, #options, #tsm-plus')) setTimeout(addMenuItem, 60)
-      if (t.closest('#user_avatar_block, #persona-management-block')) { avBust = Date.now(); setTimeout(later, 500) }
+      if (t.closest('#user_avatar_block, #persona-management-block')) { avBust = Date.now(); psCurAv = ''; setTimeout(() => { psModSync().then(later) }, 500) }
       if (t.closest('#connection_profiles')) setTimeout(later, 400)
       // 点酒馆角色编辑页的删除按钮时，先记下这张卡的世界书
       if (t.closest('#delete_button')) wiSnapCur()
@@ -9175,6 +9201,11 @@ html.tsm-on #chat :is(.mes:has(.welcomePanel),.welcomePanel){display:none!import
       for (const k of ['APP_READY', 'SETTINGS_LOADED_AFTER', 'SETTINGS_UPDATED', 'CHAT_CHANGED', 'CHARACTER_EDITED', 'CHARACTER_PAGE_LOADED', 'ONLINE_STATUS_CHANGED', 'PRESET_CHANGED', 'OAI_PRESET_CHANGED_AFTER', 'WORLDINFO_SETTINGS_UPDATED', 'CONNECTION_PROFILE_LOADED', 'GROUP_UPDATED', 'MAIN_API_CHANGED', 'CHATCOMPLETION_MODEL_CHANGED', 'CHATCOMPLETION_SOURCE_CHANGED', 'PERSONA_CHANGED', 'MESSAGE_RECEIVED', 'MESSAGE_SENT']) {
         if (!et[k]) continue
         es0.on(et[k], onEv); offs.push(() => { try { es0.removeListener(et[k], onEv) } catch (e) {} })
+      }
+      // 人设被酒馆自己换掉时（绑定角色/聊天自动切换等），同步当前人设的头像文件，别再认成同名的第一个
+      if (et.PERSONA_CHANGED) {
+        const onPersona = () => { if (live) psModSync().then(later) }
+        es0.on(et.PERSONA_CHANGED, onPersona); offs.push(() => { try { es0.removeListener(et.PERSONA_CHANGED, onPersona) } catch (e) {} })
       }
       // 在酒馆自带的列表里删了角色：弹出世界书删除确认（第 11 章）
       if (et.CHARACTER_DELETED) {
