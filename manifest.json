@@ -1,0 +1,12 @@
+{
+  "display_name": "怎么全是毛玻璃（左右边栏整合）",
+  "loading_order": 100,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "author": "怎么全是毛玻璃",
+  "version": "1.1.0",
+  "homePage": "https://github.com/119806/SillyTavern-Moli-Glass",
+  "auto_update": true,
+  "minimum_client_version": "1.19.0"
+}
