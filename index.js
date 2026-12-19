@@ -693,8 +693,8 @@ html.ts-on body #top-settings-holder .drawer-content.ts-closing{display:block!im
 /* ===== 2.3 聊天区：边距、气泡透明度 / 模糊 / 字号、主题色、上下边缘的毛玻璃 ===== */
 html.ts-on body #chat{position:relative;z-index:1;background-color:transparent!important;padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important;padding-left:var(--ts-mes-mx,12px)!important;padding-right:var(--ts-mes-mx,12px)!important}
 /* 气泡：和输入框一样，在原来的底色上叠一层淡淡的主题色，边框也是淡主题色 */
-html.ts-on body #chat .mes{background:linear-gradient(rgba(var(--ts-accent-rgb,128,128,128),.10),rgba(var(--ts-accent-rgb,128,128,128),.10)),rgba(var(--ts-bub-rgb,0,0,0),var(--ts-mes-a,.2))!important;
-  backdrop-filter:blur(var(--ts-mes-blur,20px))!important;-webkit-backdrop-filter:blur(var(--ts-mes-blur,20px))!important;border-color:rgba(var(--ts-accent-rgb,128,128,128),.28)!important}
+html.ts-on body #chat .mes{background:linear-gradient(rgba(var(--ts-accent-rgb,128,128,128),calc(var(--ts-mes-a,.2)*.5)),rgba(var(--ts-accent-rgb,128,128,128),calc(var(--ts-mes-a,.2)*.5))),rgba(var(--ts-bub-rgb,0,0,0),var(--ts-mes-a,.2))!important;
+  backdrop-filter:blur(var(--ts-mes-blur,20px))!important;-webkit-backdrop-filter:blur(var(--ts-mes-blur,20px))!important;border-color:rgba(var(--ts-accent-rgb,128,128,128),calc(var(--ts-mes-a,.2)*1.4))!important}
 html.ts-on body #chat .mes .mes_text{font-size:calc(15px * var(--ts-mes-fs,1))!important}
 #ts-edge-t,#ts-edge-b{position:absolute!important;left:0!important;right:0!important;z-index:29!important;pointer-events:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
 #ts-edge-t{top:0!important;height:calc(env(safe-area-inset-top,0px) + 40px)!important;background:linear-gradient(180deg,rgba(var(--ts-edge-rgb,0,0,0),.35),rgba(var(--ts-edge-rgb,0,0,0),0))!important;
