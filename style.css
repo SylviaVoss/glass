@@ -16,3 +16,6 @@ html.ts-on body #tsm-home .hp{background:transparent !important;--hp-c:transpare
 /* 聊天按角色分组 */
 html.ts-on body #tsm-home .grp-body{margin-left:26px;border-left:1px solid rgba(255,255,255,.09);padding-left:10px;}
 html.ts-on body #tsm-home .hr.grp .l2{color:#9a9aa2 !important;}
+/* 搜索框跟随日夜，不写死深色 */
+html.ts-on body #tsm-home .hq{background:var(--notes-bg-tertiary) !important;border:1px solid rgba(128,128,128,.25) !important;}
+html.ts-on body #tsm-home .grp-body{border-left-color:rgba(128,128,128,.3);}
