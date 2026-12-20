@@ -24,3 +24,5 @@ html.ts-on body #chat .mes:has(iframe){background:transparent !important;backdro
 /* 顶部毛玻璃渐隐条拉长，避免在顶栏下断开留边 */
 html.ts-on body #ts-edge-t{height:calc(env(safe-area-inset-top,0px) + 150px) !important;}
 html.ts-on body #ts-edge-t{display:none !important;}
+/* 底部雾化带已删，底栏下不再露雾化背景 */
+html.ts-on body #ts-edge-b{display:none !important;}

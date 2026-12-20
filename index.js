@@ -711,11 +711,11 @@ html.ts-on body #chat{position:relative;z-index:1;background-color:transparent!i
 html.ts-on body #chat .mes{background:linear-gradient(rgba(var(--ts-accent-rgb,128,128,128),calc(var(--ts-mes-a,.2)*.5)),rgba(var(--ts-accent-rgb,128,128,128),calc(var(--ts-mes-a,.2)*.5))),rgba(var(--ts-bub-rgb,0,0,0),var(--ts-mes-a,.2))!important;
   backdrop-filter:blur(var(--ts-mes-blur,20px))!important;-webkit-backdrop-filter:blur(var(--ts-mes-blur,20px))!important;border-color:rgba(var(--ts-accent-rgb,128,128,128),calc(var(--ts-mes-a,.2)*1.4))!important}
 html.ts-on body #chat .mes .mes_text{font-size:calc(15px * var(--ts-mes-fs,1))!important}
-#ts-edge-t,#ts-edge-b{position:absolute!important;left:0!important;right:0!important;z-index:29!important;pointer-events:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+#ts-edge-t{position:absolute!important;left:0!important;right:0!important;z-index:29!important;pointer-events:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
 #ts-edge-t{top:0!important;height:calc(env(safe-area-inset-top,0px) + 40px)!important;background:linear-gradient(180deg,rgba(var(--ts-edge-rgb,0,0,0),.35),rgba(var(--ts-edge-rgb,0,0,0),0))!important;
   -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.4) 70%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.4) 70%,transparent 100%)}
-#ts-edge-b{bottom:0!important;height:var(--ts-in-h,80px)!important;background:linear-gradient(0deg,rgba(var(--ts-edge-rgb,0,0,0),.35),rgba(var(--ts-edge-rgb,0,0,0),0))!important;
-  -webkit-mask-image:linear-gradient(0deg,#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.4) 70%,transparent 100%);mask-image:linear-gradient(0deg,#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.4) 70%,transparent 100%)}
+/* 底部雾化带已删（2026-12-20 二改）：底栏抬起后下面露出雾化背景。留隐藏兜底，清旧版残留节点。同步搜 ts-edge-b */
+#ts-edge-b{display:none!important}
 html.ts-on body #send_form{background:linear-gradient(rgba(var(--ts-accent-rgb,128,128,128),.10),rgba(var(--ts-accent-rgb,128,128,128),.10)),rgba(var(--ts-card-rgb),.4)!important;border-color:rgba(var(--ts-accent-rgb,128,128,128),.28)!important}
 html.ts-on body :is(#leftSendForm i,#leftSendForm .fa-solid){color:var(--ts-accent)!important;opacity:1!important}
 html.ts-on .menu_button:is(.fa-floppy-disk,.fa-save,.fa-key),html.ts-on :is(.api_button,.manage-api-keys){background:var(--ts-accent)!important;border-color:var(--ts-accent)!important;color:var(--ts-on-accent)!important}
@@ -1509,7 +1509,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
 
   // ==================== 3. 页面框架和确认弹窗 ====================
   // ---------- 3.1 运行状态 ----------
-  let side = null, btn = null, scrim = null, edgeT = null, edgeB = null, nav = null, navU = null, navD = null
+  let side = null, btn = null, scrim = null, edgeT = null, nav = null, navU = null, navD = null
   let mo = null, mo2 = null, bt = 0, ut = 0, morphT = 0, spinT = 0
   let boxes = {}, extras = [], live = true, spinNext = false
   // 侧边栏「设置」折叠栏的展开状态：只记在这次打开期间，刷新后收起
@@ -9184,13 +9184,12 @@ html.tsm-on #chat :is(.mes:has(.welcomePanel),.welcomePanel){display:none!import
     btn = D.createElement('button'); btn.id = 'ts-btn'; btn.type = 'button'
     scrim = D.createElement('div'); scrim.id = 'ts-scrim'
     edgeT = D.createElement('div'); edgeT.id = 'ts-edge-t'; edgeT.setAttribute('aria-hidden', 'true')
-    edgeB = D.createElement('div'); edgeB.id = 'ts-edge-b'; edgeB.setAttribute('aria-hidden', 'true')
     side = D.createElement('div'); side.id = 'ts-side'; side.setAttribute('role', 'navigation'); side.setAttribute('aria-label', '侧边栏')
     nav = D.createElement('div'); nav.id = 'ts-nav'
     nav.innerHTML = `<button type="button" class="ts-nb" id="ts-up" data-nav="up" title="回到顶部">${UP_SVG}</button><button type="button" class="ts-nb" id="ts-down" data-nav="dn" title="回到底部">${DN_SVG}</button>`
     navU = $('#ts-up', nav); navD = $('#ts-down', nav)
-    // 上下边缘的毛玻璃放进聊天区，这样能压在输入框下面
-    ;($('#sheld') || D.body).append(edgeT, edgeB)
+    // 顶部边缘的毛玻璃放进聊天区（底部雾化带已删，见 ts-edge-b 隐藏兜底）
+    ;($('#sheld') || D.body).append(edgeT)
     D.body.append(nav, scrim, side, btn)
     frameMount()
     root.classList.add('ts-on')
@@ -9229,7 +9228,7 @@ html.tsm-on #chat :is(.mes:has(.welcomePanel),.welcomePanel){display:none!import
     edState = null; palPreview = null
     root.classList.remove('ts-cgrid'); cgridRun()
     for (const id of ['ts-style', 'ts-pal', 'ts-side', 'ts-btn', 'ts-scrim', 'ts-nav', 'ts-edge-t', 'ts-edge-b']) { const el = D.getElementById(id); if (el) el.remove() }
-    side = btn = scrim = nav = edgeT = edgeB = navU = navD = null
+    side = btn = scrim = nav = edgeT = navU = navD = null
     $$('#top-settings-holder > .ts-hide').forEach(el => el.classList.remove('ts-hide'))
     $$('#top-settings-holder .ts-closing').forEach(el => el.classList.remove('ts-closing'))
     root.classList.remove('ts-on', 'ts-open', 'ts-sclose', 'ts-snt', 'ts-ly', 'ts-night', 'ts-day', 'ts-cardbg', 'ts-nobtn', 'ts-nonav', 'ts-navoff', 'ts-morph', 'tsx-img')
