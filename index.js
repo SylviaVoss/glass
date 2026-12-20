@@ -5747,8 +5747,10 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       const d = (ch && ch.data) || {}, main = ch ? priOf(ch) : '', extra = av ? await chExtra(av) : []
       const ps = pu().personas || {}, users = new Set(av ? Object.keys(ps).filter(x => psLinked(x, av)) : [])
       const books = wbNames().map(n => ({ v: n, t: n })), tags = av ? chTags(av) : []
+      const first0 = ch ? (ch.first_mes != null ? ch.first_mes : d.first_mes || '') : ''
+      const alts = ch && Array.isArray(d.alternate_greetings) ? d.alternate_greetings.map(x => String(x == null ? '' : x)) : []
       return { isNew: !av, name: ch ? ch.name || '' : '', tags, tOn: tags.length > 0,
-        desc: ch ? (ch.description != null ? ch.description : d.description || '') : '', first: ch ? (ch.first_mes != null ? ch.first_mes : d.first_mes || '') : '',
+        desc: ch ? (ch.description != null ? ch.description : d.description || '') : '', first: first0, greets: [first0].concat(alts), gi: 0,
         uOn: users.size > 0, wOn: !!(main || extra.length), avSrc: av ? thumb('avatar', av) : '', big: av ? bigChar(av) : '',
         dd: { users: { multi: true, sel: users, opts: Object.keys(ps).map(x => ({ v: x, t: ps[x] || x, s: psNote(x) })).sort((a, b) => a.t.localeCompare(b.t, 'zh') || a.s.localeCompare(b.s, 'zh')) },
           main: { multi: false, sel: new Set(main ? [main] : []), opts: books },
@@ -5757,7 +5759,9 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     html: st => peHd(st.avSrc) + '<div class="fs">' + peText('姓名', 'name', st.name) + peTagF(st.tOn) +
       peBind('绑定用户', 'uOn', st.uOn, ddHtml('users', true), 'users') +
       peBind('绑定世界书', 'wOn', st.wOn, `<div class="btns"><button type="button" data-pw="main"><i class="fa-solid fa-book"></i>主世界书</button><button type="button" data-pw="extra"><i class="fa-solid fa-book-bookmark"></i>附加世界书</button></div>${ddHtml('main', false)}${ddHtml('extra', false)}`, 'wb') +
-      '</div>' + peArea('身份描述', 'desc', st.desc, true) + peArea('开场白', 'first', st.first),
+      '</div>' + peArea('身份描述', 'desc', st.desc, true) +
+      `<div class="btns" data-grnav><button type="button" data-gr="prev">‹ 上一条</button><span data-grn>开场白 ${(st.gi || 0) + 1} / ${(st.greets || [st.first]).length}</span><button type="button" data-gr="next">下一条 ›</button><button type="button" data-gr="add">+ 新增</button><button type="button" data-gr="del">删除本条</button></div>` +
+      peArea('开场白', 'first', st.first),
     // 世界书那一行的小字：主世界书的名字和附加世界书的数量
     sum(st) {
       const v = $('[data-ddv="wb"]', peEl()); if (!v) return
@@ -5765,7 +5769,23 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       v.textContent = (m ? '主：' + m : '无主世界书') + (n ? ` · 附加 ${n} 本` : ''); v.title = v.textContent
     },
     // 点「主世界书」或「附加世界书」：展开对应的下拉栏，另一个收起；再点一次收起
+    input(t) {
+      const st = peSt; if (!st || !Array.isArray(st.greets)) return
+      if (t.dataset && t.dataset.pf === 'first') st.greets[st.gi || 0] = t.value
+    },
     click(t) {
+      const st = peSt, g = t.closest('[data-gr]')
+      if (g && st && Array.isArray(st.greets)) {
+        st.greets[st.gi || 0] = st.first
+        if (g.dataset.gr === 'prev') st.gi = Math.max(0, (st.gi || 0) - 1)
+        else if (g.dataset.gr === 'next') st.gi = Math.min(st.greets.length - 1, (st.gi || 0) + 1)
+        else if (g.dataset.gr === 'add') { st.greets.push(''); st.gi = st.greets.length - 1; st.dirty = true }
+        else if (g.dataset.gr === 'del' && st.greets.length > 1) { st.greets.splice(st.gi || 0, 1); st.gi = Math.min(st.gi || 0, st.greets.length - 1); st.dirty = true }
+        st.first = st.greets[st.gi || 0]
+        const ta = $('[data-pf="first"]', peEl()); if (ta) ta.value = st.first
+        const n = $('[data-grn]', peEl()); if (n) n.textContent = `开场白 ${(st.gi || 0) + 1} / ${st.greets.length}`
+        return
+      }
       const w = t.closest('[data-pw]'); if (!w) return
       const el = peEl(), k = w.dataset.pw
       for (const x of ['main', 'extra']) {
@@ -5776,6 +5796,8 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     },
     async save(st) {
       const name = st.name.trim(); if (!name) throw new Error('名字不能为空')
+      if (Array.isArray(st.greets) && st.greets.length) { st.greets[st.gi || 0] = st.first; st.first = st.greets[0] }
+      const alts = Array.isArray(st.greets) ? st.greets.slice(1) : []
       const main = st.wOn ? [...st.dd.main.sel][0] || '' : ''
       const extra = st.wOn ? [...st.dd.extra.sel].filter(n => n !== main) : []
       let av = st.id
@@ -5790,9 +5812,10 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
         av = (await r.text()).trim().replace(/^"|"$/g, '')
         if (!av) throw new Error('酒馆没有返回新角色的文件名')
         st.id = av; st.isNew = false
+        if (alts.length) await post('/api/characters/merge-attributes', { avatar: av, data: { alternate_greetings: alts } })
       } else {
         await post('/api/characters/merge-attributes', { avatar: av, name, description: st.desc, first_mes: st.first,
-          data: { name, description: st.desc, first_mes: st.first, extensions: { world: main } } })
+          data: { name, description: st.desc, first_mes: st.first, alternate_greetings: alts, extensions: { world: main } } })
         if (st.avFile) { const fd = new FormData(); fd.append('avatar_url', av); fd.append('avatar', st.avFile); await postForm('/api/characters/edit-avatar', fd); avBust = Date.now() }
       }
       chSetTags(av, st.tOn ? st.tags : [])
