@@ -521,6 +521,21 @@
   const clone = o => JSON.parse(JSON.stringify(o))
   const isOn = el => !!(el && el.classList.contains('on'))
   const setVar = (k, v) => { if (root.style.getPropertyValue(k) !== v) root.style.setProperty(k, v) }
+  // 打字守卫（2026-12-20 二改）：焦点在发送输入框里时，任何重排/重挂输入区、重建侧边栏、写根 CSS 变量的活都先攒着，
+  // 等失焦后再做。tt 的 WebView 里打字时动输入区祖先节点或整页重排会把键盘收掉，重复点十几次才恢复。
+  const typingInSend = () => { const a = D.activeElement; return !!(a && (a.id === 'send_textarea' || (a.closest && a.closest('#send_form') && /^(TEXTAREA|INPUT)$/.test(a.tagName)))) }
+  const afterTypingQ = new Set()
+  let afterTypingBound = false
+  const afterTyping = fn => {
+    afterTypingQ.add(fn)
+    if (afterTypingBound) return
+    afterTypingBound = true
+    D.addEventListener('focusout', () => setTimeout(() => {
+      if (typingInSend()) return
+      const fns = [...afterTypingQ]; afterTypingQ.clear()
+      fns.forEach(f => { try { f() } catch (e) {} })
+    }, 60), true)
+  }
   const offs = []
   const on = (t, type, fn, opt) => { t.addEventListener(type, fn, opt); offs.push(() => t.removeEventListener(type, fn, opt)) }
   // 元素看不看得见：酒馆用 displayNone 类、行内 display:none 或者 hidden 来隐藏按钮
@@ -2340,6 +2355,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
 
   // ---------- 7.2 生成整个侧边栏 ----------
   function build() {
+    if (typingInSend()) return afterTyping(build)
     const holder = $('#top-settings-holder'); if (!holder || !side) return
     boxes = {}
     for (const k in ITEMS) boxes[k] = findBox(ITEMS[k].sel)
@@ -2428,6 +2444,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
 
   // ---------- 7.4 刷新侧边栏上的内容；打开和收起 ----------
   function update() {
+    if (typingInSend()) return afterTyping(update)
     if (!side) return
     const ch = charVal()
     setVal('char', ch ? ch.name : '未选择')
@@ -4672,6 +4689,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   }
   function layoutTick() {
     navRaf = 0
+    if (typingInSend()) return afterTyping(layoutLater)
     const vv = W.visualViewport
     setVar('--ts-vh', Math.round(vv ? vv.height : W.innerHeight) + 'px')
     const f = $('#send_form') || $('#form_sheld')
@@ -4776,7 +4794,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   function ldWrite(css) {
     const c = ctx(); if (!c) return
     const pu = c.powerUserSettings || {}, ta = $('#customCSS')
-    if (ta && D.activeElement === ta) return 'busy'
+    if ((ta && D.activeElement === ta) || typingInSend()) return 'busy'
     const cur = String((ta ? ta.value : pu.custom_css) || '')
     const src = '\\n*' + reEsc(LD_A) + '[\\s\\S]*?' + reEsc(LD_B) + '\\n?'
     const all = cur.match(new RegExp(src, 'g')) || []
@@ -4924,6 +4942,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   // ---------- 17.2 方形头像：编辑页裁的方形图用在各处的圆形头像上，聊天消息里的头像也换掉 ----------
   let sqMo = null, sqT = 0
   function sqChat() {
+    if (typingInSend()) return afterTyping(sqChat)
     const map = S().sqav || {}
     $$('#chat .mes .avatar img').forEach(img => {
       const src = img.getAttribute('src') || ''
@@ -8894,6 +8913,7 @@ html.tsm-on #chat :is(.mes:has(.welcomePanel),.welcomePanel){display:none!import
   // ---------- 30.3 放进输入区：加号直接插在酒馆菜单按钮的位置（菜单按钮藏起来，见 2.19），不再计算偏移 ----------
   // 加号、展开栏、多选的按钮放进输入区；酒馆重画输入区后再放一次
   function ensureUi() {
+    if (typingInSend()) return afterTyping(ensureUi)
     const lf = $('#leftSendForm'), sf = $('#send_form'); if (!lf || !sf) return
     if (plus) {
       const ob = $('#options_button')
@@ -9018,6 +9038,7 @@ html.tsm-on #chat :is(.mes:has(.welcomePanel),.welcomePanel){display:none!import
   // 历史聊天列表包在 .hlw 里，上下各压一条渐变毛玻璃（.hft、.hfb，见 2.19）
   function hmEnsure() {
     hmT = 0
+    if (typingInSend()) return afterTyping(hmEnsure)
     const chat = $('#chat'); if (!chat) return
     const wp = $('.welcomePanel', chat)
     if (!wp) { if (home && home.isConnected) home.remove(); root.classList.remove('tsm-home'); return }
