@@ -825,6 +825,7 @@ html.ts-on body #ts-side .ts-av img{width:100%;height:100%;object-fit:cover;bord
 #ts-side .ts-item.op>.ts-head .ts-fold i{transform:rotate(90deg)}
 #ts-side .ts-line{display:flex;align-items:center;gap:8px;min-height:26px;font-size:var(--ts-fn);color:var(--notes-text-secondary)!important}
 #ts-side .ts-line .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ts-side .ts-line .ts-cache{flex:none;width:30px;height:26px;display:flex;align-items:center;justify-content:center;border:none;border-radius:8px;background:transparent;color:var(--notes-text-secondary);cursor:pointer}
 
 /* ===== 2.7 侧边栏美化的底图：上传图片后才显示；没图时是原来的毛玻璃 ===== */
 #tsx-bg{position:absolute!important;inset:0!important;z-index:0!important;margin:0!important;padding:0!important;pointer-events:none!important;overflow:hidden!important;border-radius:inherit;display:none!important}
@@ -2335,7 +2336,8 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
         ${setLine('美化加载页', 'ldfx', s.ldfx !== false)}
         ${setLine('切换预设时锁定 API', 'lockApi', !!s.lockApi)}
         ${setLine('切换 API 时锁定预设', 'lockPre', !!s.lockPre)}
-        ${setLine('锁定聊天记录配置', 'lockChat', !!s.lockChat)}</div></div>`
+        ${setLine('锁定聊天记录配置', 'lockChat', !!s.lockChat)}
+        <div class="ts-line"><span class="t">清理缓存</span><button type="button" class="ts-cache" data-act="clearcache" title="清理缓存并刷新"><i class="fa-solid fa-broom"></i></button></div></div></div>`
     }
     const box = boxes[k]; if (!box) return ''
     const lab = ITEMS[k].lab
@@ -4653,6 +4655,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     if (a === 'dn') return flipNight()
     if (a === 'eye') return flipEye()
     if (a === 'hand') return flipHand()
+    if (a === 'clearcache') return void clearCache().catch(errs)
     const k = h.dataset.open
     if (k && OPEN[k]) return void safe(OPEN[k])()
     const box = k ? boxes[k] : (h.dataset.x != null ? extras[+h.dataset.x] : null)
@@ -6536,6 +6539,38 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
     if (!b) return toast('没找到酒馆的' + (k === 'imp' ? '导入' : '另存为') + '按钮', 'warning')
     b.click(); thWatch()
   }
+  // 清理缓存（2026-12-20 二改）：删掉美化后导入还提示「已存在」，是 tt/WebView 缓存和酒馆内存里的旧美化列表没同步，
+  // 以前只能划掉 tt 重启。这里清浏览器 CacheStorage 和本地暂存里跟主题/预设/缓存有关的键（不动登录凭证类键），
+  // 再按服务器重新对齐美化列表（thObjs、酒馆内存 themes 数组、#themes 下拉框三处一起），最后刷新页面。
+  // 同步时搜 clearCache 整段带过去。
+  async function clearCache() {
+    const r = await ask({ title: '清理缓存', info: '删掉美化后导入还提示已存在时用。会清浏览器缓存和本地暂存、按服务器重新对齐美化列表，然后刷新页面。聊天、角色和设置不会删。', ok: '清理并刷新', pri: true })
+    if (!r) return
+    let n = 0
+    for (const st of [W.localStorage, W.sessionStorage]) {
+      try {
+        const ks = []
+        for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && /(theme|preset|cache|glass|moli|softlight|ts-)/i.test(k) && !/(token|auth|password|secret|credential)/i.test(k)) ks.push(k) }
+        ks.forEach(k => { st.removeItem(k); n++ })
+      } catch (e) {}
+    }
+    try { if (W.caches) { for (const k of await W.caches.keys()) { if (await W.caches.delete(k)) n++ } } } catch (e) {}
+    try { if (W.navigator && navigator.serviceWorker) { for (const reg of await navigator.serviceWorker.getRegistrations()) await reg.update().catch(() => {}) } } catch (e) {}
+    try {
+      await thLoad()
+      const mem = await thMem(); if (mem) mem.splice(0, mem.length, ...thObjs.values())
+      const sel = $('#themes')
+      if (sel) {
+        const cur = sel.value
+        ;[...sel.options].forEach(o => { if (o.value && !thObjs.has(o.value)) o.remove() })
+        thObjs.forEach((v, k) => thAddOpt(k))
+        if (thObjs.has(cur)) sel.value = cur
+      }
+      secList('th')
+    } catch (e) { console.warn('[侧边栏] 清缓存时对齐美化列表失败', e) }
+    toast('已清理 ' + n + ' 项缓存，正在刷新…', 'success')
+    setTimeout(() => { try { W.location.reload() } catch (e) {} }, 700)
+  }
   // 方案的加号：新建一套方案后马上打开编辑方案页；导入选一个方案文件
   function scMenu(k) {
     if (k === 'imp') { const f = $('[data-scf]', tkEl()); if (f) { f.value = ''; f.click() } return }
@@ -6551,7 +6586,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
   // tkRen：正在重命名的那一行 { sec: 'th' 美化 / 'sc' 方案 / 'te' 编辑美化页, key, old }
   let tkRen = null
   const ACTS = [['ren', '重命名', 'fa-i-cursor'], ['exp', '导出', 'fa-file-export'], ['copy', '复制', 'fa-copy'], ['del', '删除', 'fa-trash-can']]
-  const MENU_TH = '<button type="button" data-pm="imp"><i class="fa-solid fa-file-import"></i>导入美化</button><button type="button" data-pm="new"><i class="fa-solid fa-plus"></i>新建美化</button>'
+  const MENU_TH = '<button type="button" data-pm="imp"><i class="fa-solid fa-file-import"></i>导入美化</button><button type="button" data-pm="new"><i class="fa-solid fa-plus"></i>新建美化</button><button type="button" data-pm="cache"><i class="fa-solid fa-broom"></i>清理缓存</button>'
   const MENU_SC = '<button type="button" data-pm="imp"><i class="fa-solid fa-file-import"></i>导入方案</button><button type="button" data-pm="new"><i class="fa-solid fa-plus"></i>新建方案</button>'
   const secHtml = (k, title, menu) => `<div class="sec" data-sec="${k}"><b class="sub">${title}</b><div class="tb" data-sb="${k}"></div>
     <div class="mn btns" data-sm="${k}">${menu}</div><div class="lst" data-sl="${k}"></div></div>`
@@ -6658,7 +6693,7 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
         return
       }
       const m = t.closest('[data-pm]')
-      if (m) { $(`[data-sm="${k}"]`, el).classList.remove('on'); return k === 'th' ? thMenu(m.dataset.pm) : scMenu(m.dataset.pm) }
+      if (m) { $(`[data-sm="${k}"]`, el).classList.remove('on'); if (k === 'th' && m.dataset.pm === 'cache') return void clearCache().catch(errs); return k === 'th' ? thMenu(m.dataset.pm) : scMenu(m.dataset.pm) }
       const row = t.closest('.row[data-n]'); if (!row || t.closest('.fi.ren')) return
       const n = row.dataset.n, ra = t.closest('[data-ra]')
       if (ra) return k === 'th' ? thRow(ra.dataset.ra, n) : scRow(ra.dataset.ra, n)
