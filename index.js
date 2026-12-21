@@ -688,6 +688,9 @@ html.ts-on #top-settings-holder{height:0!important;min-height:0!important;paddin
 html.ts-on #top-settings-holder>*>.drawer-toggle{display:none!important}
 html.ts-on #top-settings-holder>.ts-hide{position:absolute!important;width:0!important;height:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
 html.ts-on #sheld{top:0!important;height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important}
+/* 修右边缝 ts-right-gap（2026-12-21 二改）：tt 里酒馆默认 #sheld 宽度 var(--sheldWidth) 比视口窄一截且左对齐，右边露出一条背景；边距滑杆调 0 也盖不住。移动端强制聊天容器贴满视口宽度，桌面端居中聊天列不动。同步时搜 ts-right-gap */
+@media(max-width:1000px){html.ts-on #sheld{left:0!important;right:0!important;width:100%!important;max-width:100vw!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important}
+html.ts-on body #chat{width:100%!important;max-width:100%!important;box-sizing:border-box!important}}
 html.ts-on body #top-settings-holder .drawer-content{z-index:4050!important;top:0!important;bottom:auto!important;margin:0!important;height:auto!important;max-height:calc(100dvh - 20px)!important;
   padding:calc(env(safe-area-inset-top,0px) + 48px) var(--ts-mx) 0!important;background:rgba(var(--ts-bg-rgb),var(--ts-pa))!important;opacity:1!important;
   backdrop-filter:blur(var(--ts-pop-blur,0px))!important;-webkit-backdrop-filter:blur(var(--ts-pop-blur,0px))!important;
