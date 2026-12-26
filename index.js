@@ -5768,7 +5768,8 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       peBind('绑定世界书', 'wOn', st.wOn, `<div class="btns"><button type="button" data-pw="main"><i class="fa-solid fa-book"></i>主世界书</button><button type="button" data-pw="extra"><i class="fa-solid fa-book-bookmark"></i>附加世界书</button></div>${ddHtml('main', false)}${ddHtml('extra', false)}`, 'wb') +
       '</div>' + peArea('身份描述', 'desc', st.desc, true) +
       `<div class="btns" data-grnav><button type="button" data-gr="prev">‹ 上一条</button><span data-grn>开场白 ${(st.gi || 0) + 1} / ${(st.greets || [st.first]).length}</span><button type="button" data-gr="next">下一条 ›</button><button type="button" data-gr="add">+ 新增</button><button type="button" data-gr="del">删除本条</button></div>` +
-      peArea('开场白', 'first', st.first),
+      peArea('开场白', 'first', st.first) +
+      (st.isNew ? '' : '<div class="btns"><button type="button" data-ch-exp="1"><i class="fa-solid fa-file-export"></i>导出角色卡 PNG</button></div>'),
     // 世界书那一行的小字：主世界书的名字和附加世界书的数量
     sum(st) {
       const v = $('[data-ddv="wb"]', peEl()); if (!v) return
@@ -5780,8 +5781,11 @@ html.ts-on body #tsm-home .hfb{bottom:0;height:calc(32px + env(safe-area-inset-b
       const st = peSt; if (!st || !Array.isArray(st.greets)) return
       if (t.dataset && t.dataset.pf === 'first') st.greets[st.gi || 0] = t.value
     },
-    click(t) {
-      const st = peSt, g = t.closest('[data-gr]')
+    async click(t) {
+      const st = peSt
+      // 导出角色卡：编辑页常显按钮（列表里导出藏在大图长按菜单，她找不到）；有未保存改动先保存再导出
+      if (t.closest('[data-ch-exp]')) { if (!st || !st.id) return; if (st.dirty && !(await peSave())) return; return chExport(st.id) }
+      const g = t.closest('[data-gr]')
       if (g && st && Array.isArray(st.greets)) {
         st.greets[st.gi || 0] = st.first
         if (g.dataset.gr === 'prev') st.gi = Math.max(0, (st.gi || 0) - 1)
